@@ -31,11 +31,11 @@
       "category": "Developer Tools"
     },
     {
-      "name": "open-code-review",
+      "name": "open-code-review-codex",
       "source": {
         "source": "git-subdir",
         "url": "alibaba/open-code-review",
-        "path": "./plugins/open-code-review",
+        "path": "./plugins/open-code-review/codex",
         "ref": "main"
       },
       "policy": {

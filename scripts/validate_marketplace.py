@@ -4,7 +4,7 @@ import argparse
 import json
 import subprocess
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -154,6 +154,55 @@ def normalize_git_url(url: str) -> str:
     return url
 
 
+# Opt in only when an upstream publishes a Codex catalog we deliberately follow.
+CODEX_CATALOG_REPOS = {"github.com/alibaba/open-code-review"}
+CODEX_CATALOG_PATH = ".agents/plugins/marketplace.json"
+
+
+def follows_upstream_codex_catalog(url: str) -> bool:
+    parsed = urlparse(url)
+    repo = parsed.path.lower().rstrip("/").removesuffix(".git")
+    return (parsed.hostname or "").lower() + repo in CODEX_CATALOG_REPOS
+
+
+def catalog_path(path: object) -> PurePosixPath | None:
+    if not isinstance(path, str) or not path or path != path.strip() or "\\" in path:
+        return None
+    result = PurePosixPath(path)
+    if result.is_absolute() or ".." in result.parts:
+        return None
+    return result
+
+
+def validate_upstream_codex_entry(repo: Path, commit: str, name: str, plugin_path: str) -> None:
+    context = f"{name}: upstream Codex catalog at {commit[:12]}"
+    try:
+        data = json.loads(run("git", "show", f"{commit}:{CODEX_CATALOG_PATH}", cwd=repo))
+    except (ValidationError, ValueError) as exc:
+        raise ValidationError(f"{context}: could not read {CODEX_CATALOG_PATH}: {exc}") from exc
+    entries = data.get("plugins") if isinstance(data, dict) else None
+    require(isinstance(entries, list), f"{context}: expected a plugins array")
+
+    advertised = set()
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("name"), str):
+            continue
+        source = entry.get("source")
+        if isinstance(source, dict) and source.get("source") == "local":
+            source = source.get("path")
+        path = catalog_path(source)
+        if path is not None:
+            advertised.add((entry["name"], path))
+
+    expected = catalog_path(plugin_path or ".")
+    candidates = ", ".join(f"{n!r} at {str(p)!r}" for n, p in sorted(advertised)) or "none"
+    require(
+        (name, expected) in advertised,
+        f"{context}: {name!r} at {plugin_path or '.'!r} is not advertised; "
+        f"local upstream entries: {candidates}",
+    )
+
+
 def run(*args: str, cwd: Path | None = None) -> str:
     result = subprocess.run(
         args,
@@ -207,6 +256,8 @@ def validate_remote_git(name: str, source: dict) -> None:
             remote_manifest_exists(repo, commit, plugin_path),
             f"{name}: no supported plugin manifest found at remote path {plugin_path or '.'}",
         )
+        if follows_upstream_codex_catalog(url):
+            validate_upstream_codex_entry(repo, commit, name, plugin_path)
 
 
 def validate_remote_sources(plugins: list[dict]) -> int:

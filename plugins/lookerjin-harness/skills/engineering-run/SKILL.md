@@ -35,8 +35,8 @@ description: Carry a software engineering goal through the shortest sufficient p
 1. 先识别决定下一动作的不确定性：仓库可回答的自己查；用户掌握的关键决定交给 [decision-dialogue](../decision-dialogue/SKILL.md)。真人观察、操作或判断更有效时按 [协作契约](references/collaboration.md) 请求最小帮助，继续不依赖回答的工作。
 2. 已有充分事实的小改直接 Execute → Verify。实质结构选择使用 Design Explore；需要理解已有关系用 System Understand；缺陷机制交给 Root Cause Debug；依赖选型交给 Dependency Evaluation。工程规则缺失才用 Project Bootstrap / Adopt。
 3. 大任务拆成可独立验收的 Unit，先走通一条纵向切片再扩展。按依赖取就绪项，未验证的前置不能当作完成；可选用 [check-plan.py](scripts/check-plan.py) 检查依赖与记录结构。它不替代任务判断，也不要求小任务写 JSON。
-4. Execute 与 [verification-run](../verification-run/SKILL.md) 交替。没有可用配方才用 Verification Bootstrap；验证指出实现错误回 Execute，假设错误回 Design，目标冲突回 Brainstorm。重跑受影响范围，不清空已证实的无关结果。
-5. 用 Change Review 检查实际 diff、质量底线、证据适用性和未覆盖风险。修复后补验受影响项。按 [连续性](references/continuity.md) 保存可恢复状态。
+4. 局部、低风险的小改，直接运行受影响的项目现有检查；复用仍适用的证据，不另外走完整验证流程。涉及多个入口、共享状态、高风险或验收覆盖不清时，使用 [Verification Run](../verification-run/SKILL.md)。没有可用配方时才考虑 Verification Bootstrap。实现、方案或目标有偏差，分别回相应阶段；修复后只补验受影响项。
+5. 所有改动都核对最终 diff、项目质量底线和证据。复杂、高风险、用户明确指定审查或已有项目门禁要求时，用 [Change Review](../change-review/SKILL.md)；其他任务无需另开审查流程。跨会话或中断时按 [连续性](references/continuity.md) 保存可恢复状态。
 6. Ship 达成用户实际要求的交付状态：可交接 / commit / push / PR / deploy / release；只执行已经授权的部分。有关键缺口则明确部分交付。现实反馈作为新任务进入合适阶段，先判断现象和影响范围。
 
 交付完成不自动调用 Harness Evolve。只有用户明确要求改进自身方法时才进入私有演化流程。
